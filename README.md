@@ -39,7 +39,7 @@ python -m fieldwork.replay fieldwork-result.zip
 python -m fieldwork.replay fieldwork-result.zip --replay
 ```
 
-The replay checks integrity and reproducibility, not identity or authenticity. Results that depend on SQLite version, nondeterministic functions or unspecified ordering may differ.
+The verifier checks declared file hashes, result schema, row counts, agreement between CSV and JSON, and included source metadata. Replay additionally compares the query output. Neither establishes identity or authenticity; an unsigned bundle can be rewritten consistently. Results that depend on SQLite version, nondeterministic functions or unspecified ordering may differ.
 
 ## Scope
 

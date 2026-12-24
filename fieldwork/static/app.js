@@ -1,6 +1,6 @@
 'use strict';
 const $=id=>document.getElementById(id);
-let key='',busy=false, datasets=[];
+let key='',busy=false, datasets=[],lastResult=null;
 function status(text,error=false){$('status').textContent=text;$('status').classList.toggle('error',error)}
 async function request(path,data,raw=false){
  const options=data===undefined?{}:{method:'POST',headers:{'X-Fieldwork-Key':key,'Content-Type':raw?'application/octet-stream':'application/json'},body:raw?data:JSON.stringify(data)};
@@ -31,14 +31,22 @@ async function refresh(){
 }
 async function task(fn){
  if(busy||!key)return;busy=true;document.querySelectorAll('button').forEach(b=>b.disabled=true);
- status('Working…');try{await fn()}catch(e){status(e.message,true)}finally{busy=false;document.querySelectorAll('button').forEach(b=>b.disabled=false)}
+ status('Working…');try{await fn()}catch(e){status(e.message,true)}finally{busy=false;document.querySelectorAll('button').forEach(b=>b.disabled=false);syncExplore()}
 }
 async function renderQuery(){
- const r=await json('/api/query',{sql:$('sql').value,limit:250});renderTable('result',r.columns,r.rows);renderChart(r);
+ const r=await json('/api/query',{sql:$('sql').value,limit:250});lastResult=r;fillOptions('preview-sort',[['-1','Query order'],...r.columns.map((c,i)=>[String(i),c])],'-1');$('preview-search').value='';$('preview-direction').value='asc';$('result-tools').hidden=false;renderPreview();renderChart(r);
  $('row-count').textContent=r.rows.length.toLocaleString()+' rows'+(r.truncated?' · preview limited':'');
  $('lineage').textContent=r.datasets.length?'Source tables: '+r.datasets.map(d=>d.name+' · '+d.sha256.slice(0,12)).join(' | '):'No source tables.';
  status('Query completed.');
 }
+function renderPreview(){
+ if(!lastResult)return;
+ const rows=FieldworkExplore.previewRows(lastResult.rows,$('preview-search').value,Number($('preview-sort').value),$('preview-direction').value);
+ renderTable('result',lastResult.columns,rows);
+ $('preview-note').textContent=rows.length+' / '+lastResult.rows.length+' preview rows. Search and sorting affect only this table, not the chart or exports.';
+}
+for(const id of ['preview-search','preview-sort','preview-direction'])$(id).addEventListener(id==='preview-search'?'input':'change',renderPreview);
+$('preview-reset').onclick=()=>{$('preview-search').value='';$('preview-sort').value='-1';$('preview-direction').value='asc';renderPreview()};
 async function run(){await task(renderQuery)}
 $('run').addEventListener('click',run);$('sql').addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();run()}});
 $('file').addEventListener('change',()=>{if(!$('table-name').value&&$('file').files[0]){let n=$('file').files[0].name.replace(/\.csv$/i,'').replace(/[^a-zA-Z0-9_]/g,'_');$('table-name').value=(/^[a-zA-Z]/.test(n)?n:'data_'+n).slice(0,48)}});

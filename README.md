@@ -55,3 +55,7 @@ The verifier checks declared file hashes, result schema, row counts, agreement b
 This release supports CSV, SQLite SQL and local single-user operation. It is not an enterprise warehouse, multi-user hosted service, isolated sandbox or independently verified privacy product. Do not expose the server to other devices. Datasets and saved queries are stored unencrypted. See [design notes](docs/design.md) and [security](SECURITY.md).
 
 MIT licensed.
+
+### Result inspection
+
+Search returned cells and sort a column in the visual result table. These controls only transform the bounded preview, not the query, chart, CSV or ZIP export. The result count states the preview scope explicitly. Browser tests verify sorting and that filtered previews do not silently restrict exported rows.

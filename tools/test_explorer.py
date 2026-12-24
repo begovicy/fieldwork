@@ -36,6 +36,20 @@ def main():
                 expect(page.locator("#chart")).to_be_visible()
                 expect(page.locator("#bars rect")).to_have_count(4)
                 page.screenshot(path=str(ROOT/"docs/explorer.png"),full_page=True)
+                page.fill("#preview-search","S01")
+                expect(page.locator("#result tbody tr")).to_have_count(1)
+                expect(page.locator("#preview-note")).to_contain_text("1 / 4")
+                with page.expect_download() as dl:page.click("#csv-export")
+                import csv
+                with open(dl.value.path(),encoding="utf-8",newline="") as stream:
+                    assert len(list(csv.reader(stream)))==5
+                page.click("#preview-reset")
+                expect(page.locator("#result tbody tr")).to_have_count(4)
+                page.select_option("#preview-sort","1")
+                page.select_option("#preview-direction","asc")
+                numbers=[float(x.inner_text()) for x in page.locator("#result tbody tr td:nth-child(2)").all()]
+                assert numbers==sorted(numbers)
+                page.screenshot(path=str(ROOT/"docs/explorer.png"),full_page=True)
                 # Literal text filters must be interpreted as values, not SQL syntax.
                 page.select_option("#exp-filter","site_id")
                 page.fill("#exp-value","S01")

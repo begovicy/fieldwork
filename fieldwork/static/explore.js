@@ -40,7 +40,20 @@
     const zero=(0-a)/span;
     return {zero,rows:rows.map(r=>({label:r[0]===null?'NULL':typeof r[0]==='object'?JSON.stringify(r[0]):String(r[0]),value:r[1],position:r[1]===null?null:(r[1]/divisor-a)/span}))};
   }
-  const api={buildSummary,chartRows};
+  // Sort and search the returned preview only. Never change the SQL or exported rows.
+  function previewRows(rows,query='',column=-1,direction='asc'){
+    const cell=v=>v===null?'NULL':typeof v==='object'?JSON.stringify(v):String(v);
+    const q=query.trim().toLocaleLowerCase();
+    const filtered=rows.filter(r=>!q||r.some(v=>cell(v).toLocaleLowerCase().includes(q)));
+    if(column<0)return filtered;
+    return filtered.map((r,i)=>({r,i})).sort((a,b)=>{
+      const x=a.r[column],y=b.r[column];
+      if(x===null||y===null)return x===y?a.i-b.i:x===null?1:-1;
+      const order=typeof x==='number'&&typeof y==='number'?(x>y?1:x<y?-1:0):cell(x).localeCompare(cell(y),undefined,{numeric:true,sensitivity:'base'});
+      return (direction==='desc'?-order:order)||a.i-b.i;
+    }).map(x=>x.r);
+  }
+  const api={buildSummary,chartRows,previewRows};
   if(typeof module==='object'&&module.exports)module.exports=api;
   else root.FieldworkExplore=api;
 })(typeof globalThis==='object'?globalThis:this);

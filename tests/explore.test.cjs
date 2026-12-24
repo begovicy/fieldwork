@@ -26,3 +26,11 @@ test('rejects nonnumeric and excessive chart results',()=>{
  assert.equal(chartRows(['a','b'],Array(101).fill(['a',1])),null);
  assert.equal(chartRows(['a','b'],[['a',null]]),null);
 });
+
+test('preview search and stable sort never mutate results',()=>{
+ const {previewRows}=require('../fieldwork/static/explore.js');
+ const rows=[['A',2],['B',10],['a',2],['C',null]];
+ assert.deepEqual(previewRows(rows,'a'),[['A',2],['a',2]]);
+ assert.deepEqual(previewRows(rows,'',1,'desc'),[['B',10],['A',2],['a',2],['C',null]]);
+ assert.deepEqual(rows,[['A',2],['B',10],['a',2],['C',null]]);
+});

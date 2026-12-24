@@ -20,3 +20,16 @@ select:disabled,input:disabled{opacity:.55;background:#f2f3f3}
 #sql-panel summary{min-height:32px;padding-block:5px;line-height:1.5}
 a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid #286d78;outline-offset:3px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* Analytical workspace: dense but readable result inspection. */
+:root{--border:#d4dfe1;--muted:#53676e;--accent:#155e66;background:#eaf0f1}
+header{position:sticky;top:0;z-index:3;background:#103a42;color:#f2f8f8;box-shadow:0 2px 8px #103a421a}
+header .brand span,header .local{color:#d0e5e8}
+aside{background:#e1e9e9}.brand{font-size:23px;letter-spacing:-1px}
+main{padding:26px}.explorer,.editor,.results,.profile{border-radius:12px;box-shadow:0 3px 14px #244d5510;padding:20px}
+h1{font-size:26px;letter-spacing:-1px}h2{font-size:17px}
+.result-tools{display:grid;grid-template-columns:minmax(160px,2fr) minmax(115px,1fr) minmax(115px,1fr) auto;gap:10px;align-items:end;background:#f0f6f6;padding:12px;border-radius:8px}
+.result-tools label{margin:0}.result-tools input,.result-tools select{display:block;width:100%;margin-top:5px;min-height:38px}.result-tools button{min-height:38px}
+#preview-note{margin:8px 0 12px}th{background:#e9f1f1}td.null{color:#596c73}
+button{min-height:32px;border-radius:6px}button:hover:not(:disabled){transition:background-color .12s}
+@media(max-width:800px){main{padding:12px}.explorer,.editor,.results,.profile{padding:12px}.result-tools{grid-template-columns:1fr 1fr}.result-tools label:first-child{grid-column:1/-1}.result-tools button{grid-column:1/-1}}

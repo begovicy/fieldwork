@@ -59,3 +59,5 @@ MIT licensed.
 ### Result inspection
 
 Search returned cells and sort a column in the visual result table. These controls only transform the bounded preview, not the query, chart, CSV or ZIP export. The result count states the preview scope explicitly. Browser tests verify sorting and that filtered previews do not silently restrict exported rows.
+
+[Editable Figma design concept](https://www.figma.com/design/GyVrLBHW63nrbglsUsPHDC?node-id=2-2) informed the new dataset rail and split results workspace. The design concept uses illustrative values; the repository screenshot is the actual running application.

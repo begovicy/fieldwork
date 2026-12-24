@@ -33,3 +33,30 @@ h1{font-size:26px;letter-spacing:-1px}h2{font-size:17px}
 #preview-note{margin:8px 0 12px}th{background:#e9f1f1}td.null{color:#596c73}
 button{min-height:32px;border-radius:6px}button:hover:not(:disabled){transition:background-color .12s}
 @media(max-width:800px){main{padding:12px}.explorer,.editor,.results,.profile{padding:12px}.result-tools{grid-template-columns:1fr 1fr}.result-tools label:first-child{grid-column:1/-1}.result-tools button{grid-column:1/-1}}
+
+/* Editable Figma concept translated into the live result workspace. */
+:root{--border:#d8e5e3;--muted:#48666a;--accent:#116c64;background:#e7efee;color:#122e33}
+header{background:#102f34;color:#f2f8f8}
+aside{background:#102f34;color:#f2f8f8;border-color:#27494c}
+aside .muted,aside label{color:#b7d1d0}aside input,aside button{color:#122e33}
+aside .dataset,aside #import{border-color:#406165}
+aside .dataset{flex-wrap:wrap}
+aside h2{font-size:13px;letter-spacing:.5px}
+aside .query-link{background:#183d42;color:white;border-color:#406165}
+aside .query-link:hover{background:#285052}
+.eyebrow{font-size:10px;letter-spacing:1.5px;font-weight:700;color:var(--accent);margin:0 0 5px}
+.workspace-heading h1{font-size:32px;letter-spacing:-1.3px}
+.workspace-heading p.muted{margin:6px 0 0}
+.step{font-size:15px;margin-bottom:14px}
+.inspection-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
+.table-zone{min-width:0;padding:12px;background:#f2f7f6;border-radius:8px}
+.table-zone .result-tools{grid-template-columns:1fr 1fr;padding:0;background:transparent}
+.table-zone .result-tools label:first-child{grid-column:1/-1}
+.table-zone .result-tools button{grid-column:1/-1}
+.inspection-grid .chart{background:#f2f7f6;border:0;border-radius:8px;padding:16px;margin:0;min-width:0}
+.inspection-grid:has(.chart[hidden]){grid-template-columns:1fr}
+.inspection-grid:has(.chart[hidden]) .result-tools{grid-template-columns:2fr 1fr 1fr auto}
+.inspection-grid:has(.chart[hidden]) .result-tools label:first-child,.inspection-grid:has(.chart[hidden]) .result-tools button{grid-column:auto}
+#bars{margin-top:12px}
+@media(max-width:1200px){.inspection-grid{grid-template-columns:1fr}}
+@media(max-width:800px){.inspection-grid:has(.chart[hidden]) .result-tools{grid-template-columns:1fr 1fr}.inspection-grid:has(.chart[hidden]) .result-tools label:first-child,.inspection-grid:has(.chart[hidden]) .result-tools button{grid-column:1/-1}.workspace-heading h1{font-size:26px}}

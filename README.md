@@ -14,6 +14,19 @@ Open http://127.0.0.1:8780. No account or third-party runtime dependency is requ
 
 ![Visual explorer running a synthetic community energy analysis](docs/explorer.png)
 
+## Product walkthrough
+
+![Recorded application workflow with synthetic data](docs/explorer-demo.gif)
+
+Visual grouping, result sorting, literal filtering and export. The animation is assembled from actual browser screenshots, using only synthetic example data.
+
+[Watch the MP4 version](docs/explorer-demo.mp4) ? [View the detail screenshot](docs/filtered-analysis.png)
+
+Reproduce the media locally with Playwright, Chromium and FFmpeg:
+
+    python tools/record_demo.py
+
+
 ## Explore without SQL
 
 Import a CSV (enable numeric inference when you want to calculate sums or averages). Choose a dataset, grouping column, calculation and optional filter, then select **Create summary**. Results are calculated against all matching records, not just the displayed preview. A signed bar chart appears for suitable two-column numeric results. Expand the SQL workspace to inspect or edit the generated query. Save the query, download its CSV, or export a replayable ZIP.

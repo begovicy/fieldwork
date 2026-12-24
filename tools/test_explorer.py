@@ -64,6 +64,10 @@ def main():
                 page.reload();expect(page.locator("#status")).to_have_text("Ready.")
                 page.get_by_role("button",name="Solar_summary",exact=True).click()
                 expect(page.locator("#result tbody tr")).to_have_count(1)
+                page.set_viewport_size({"width":390,"height":844})
+                assert page.evaluate("document.documentElement.scrollWidth<=window.innerWidth")
+                for selector in ["#infer","#sources","#sql-panel summary"]:
+                    assert page.locator(selector).evaluate("(el)=>el.getBoundingClientRect().height>=24"),selector
                 assert not errors,errors
                 browser.close()
                 print("Visual explorer, literal filtering, chart, replayable export and saved summary passed.")

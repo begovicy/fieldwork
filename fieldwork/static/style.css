@@ -13,3 +13,10 @@ select:disabled,input:disabled{opacity:.55;background:#f2f3f3}
 @media(max-width:1100px){.explore-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 #sql-panel summary{cursor:pointer;font-weight:600;font-size:15px}#sql-panel summary span{font-weight:400;margin-left:8px}.sql-toolbar{justify-content:flex-end;margin-top:14px}#sql-panel:not([open]){margin-bottom:12px}
+
+
+/* Larger native controls and keyboard focus, without changing data behavior. */
+.check input[type=checkbox]{width:24px;height:24px;vertical-align:middle;flex:none;accent-color:#286d78}
+#sql-panel summary{min-height:32px;padding-block:5px;line-height:1.5}
+a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid #286d78;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}

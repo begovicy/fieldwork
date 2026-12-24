@@ -24,6 +24,7 @@ def verify_bundle(path,replay=False):
         if len(names)!=len(set(names)) or len(names)>28:raise ValueError("Invalid bundle entries")
         manifest=json.loads(read_member(z,"manifest.json",262144))
         if not isinstance(manifest,dict) or manifest.get("schema")!=1 or manifest.get("application")!="fieldwork":raise ValueError("Unsupported manifest")
+        if type(manifest.get("includes_sources")) is not bool or type(manifest.get("truncated")) is not bool:raise ValueError("Invalid manifest flags")
         datasets=manifest["datasets"]
         if not isinstance(datasets,list) or len(datasets)>24:raise ValueError("Invalid dataset metadata")
         expected={"query.sql","result.csv","result.json"}
@@ -34,6 +35,7 @@ def verify_bundle(path,replay=False):
             sources[name]=d
             if manifest["includes_sources"]:expected.add("sources/"+name+".csv")
         if set(names)!=expected|{"manifest.json"} or set(manifest["sha256"])!=expected:raise ValueError("Bundle entries mismatch")
+        if sum(z.getinfo(name).file_size for name in expected if name.startswith("sources/")) > 32*1024*1024:raise ValueError("Combined source size exceeds 32 MiB")
         verified={};payload={}
         for name in sorted(expected):
             limit=MAX_BYTES if name.startswith("sources/") else (64000 if name=="query.sql" else 12*MAX_RESULT)

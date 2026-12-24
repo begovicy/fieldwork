@@ -30,6 +30,8 @@ python -m unittest discover -s tests -v
 
 ## Verify and reproduce an analysis
 
+[Download a real example result bundle](examples/community-energy.zip) generated from the fabricated sample data. It includes the original CSVs for replay.
+
 Someone receiving a result ZIP can check its file hashes without extracting it. If the original CSVs were included, they can rebuild a temporary workspace and compare the SQL output to the recorded result.
 
 ```sh

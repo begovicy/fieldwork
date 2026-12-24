@@ -60,3 +60,5 @@ aside .query-link:hover{background:#285052}
 #bars{margin-top:12px}
 @media(max-width:1200px){.inspection-grid{grid-template-columns:1fr}}
 @media(max-width:800px){.inspection-grid:has(.chart[hidden]) .result-tools{grid-template-columns:1fr 1fr}.inspection-grid:has(.chart[hidden]) .result-tools label:first-child,.inspection-grid:has(.chart[hidden]) .result-tools button{grid-column:1/-1}.workspace-heading h1{font-size:26px}}
+
+.join-panel{margin-top:18px;border-top:1px solid var(--line,#d9e4e3);padding:14px 0 4px}.join-panel summary{font-weight:650;cursor:pointer;min-height:32px}.join-panel .explore-fields{margin:12px 0}.join-panel .actions{margin-top:8px}

@@ -34,3 +34,14 @@ test('preview search and stable sort never mutate results',()=>{
  assert.deepEqual(previewRows(rows,'',1,'desc'),[['B',10],['A',2],['a',2],['C',null]]);
  assert.deepEqual(rows,[['A',2],['B',10],['a',2],['C',null]]);
 });
+
+
+test('visual join uses fixed aliases, quoted identifiers and a bounded result',()=>{
+ const {buildJoin}=require('../fieldwork/static/explore.js');
+ const right={name:'s"ites',columns:[{name:'id',type:'TEXT'},{name:'name',type:'TEXT'}]};
+ const options={leftKey:'site',rightKey:'id',leftValue:'amount',rightValue:'name',kind:'left',limit:50};
+ assert.equal(buildJoin(dataset,right,options),'SELECT l."site" AS "left_key", l."amount" AS "left_value", r."id" AS "right_key", r."name" AS "right_value"\nFROM "readings" AS l LEFT JOIN "s""ites" AS r ON l."site" = r."id"\nORDER BY 1, 2, 3, 4\nLIMIT 50;');
+ for(const change of [{kind:'cross'},{limit:101},{leftKey:'amount'},{rightValue:'bad'},{rightKey:'id; DROP TABLE readings'}])assert.throws(()=>buildJoin(dataset,right,{...options,...change}));
+ assert.throws(()=>buildJoin(dataset,dataset,options));
+ assert.match(buildJoin(dataset,right,{...options,kind:'inner'}),/ INNER JOIN /);
+});

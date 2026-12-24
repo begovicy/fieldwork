@@ -79,13 +79,28 @@ function updateExplore(){
  fillOptions('exp-filter',[['','No filter'],...cols.map(c=>[c.name,c.name])],priorFilter);
  syncExplore();
 }
+function joinDataset(id){return datasets.find(d=>d.name===$(id).value)}
+function updateJoinColumns(){
+ for(const [side,prefix] of [['left','l'],['right','r']]){
+  const d=joinDataset('join-'+side),items=(d?.columns??[]).map(c=>[c.name,c.name+' ('+c.type+')']);
+  for(const type of ['key','value']){const id='join-'+prefix+type;fillOptions(id,items,$(id).value)}
+ }
+}
+function refreshJoin(){
+ const items=datasets.map(d=>[d.name,d.name]);
+ const left=$('join-left').value,right=$('join-right').value;
+ fillOptions('join-left',items,left);
+ fillOptions('join-right',items.filter(([name])=>name!==$('join-left').value),right);
+ updateJoinColumns();
+}
 function refreshExplore(){
- fillOptions('exp-table',datasets.map(d=>[d.name,d.name+' ('+d.rows.toLocaleString()+' rows)']),$('exp-table').value);updateExplore();
+ fillOptions('exp-table',datasets.map(d=>[d.name,d.name+' ('+d.rows.toLocaleString()+' rows)']),$('exp-table').value);updateExplore();refreshJoin();
 }
 function syncExplore(){
  $('exp-measure').disabled=$('exp-metric').value==='count';
  $('exp-rule').disabled=!$('exp-filter').value;
  $('exp-value').disabled=!$('exp-filter').value||['missing','present'].includes($('exp-rule').value);
+ $('join-run').disabled=datasets.length<2||busy;
 }
 function svgNode(tag,attrs,text){
  const n=document.createElementNS('http://www.w3.org/2000/svg',tag);
@@ -112,6 +127,12 @@ function renderChart(result){
 }
 function initExplore(){
  $('exp-table').addEventListener('change',updateExplore);
+ $('join-left').addEventListener('change',()=>{fillOptions('join-right',datasets.filter(d=>d.name!==$('join-left').value).map(d=>[d.name,d.name]),$('join-right').value);updateJoinColumns()});
+ $('join-right').addEventListener('change',updateJoinColumns);
+ $('join-run').addEventListener('click',()=>task(async()=>{
+  $('sql').value=FieldworkExplore.buildJoin(joinDataset('join-left'),joinDataset('join-right'),{leftKey:$('join-lkey').value,rightKey:$('join-rkey').value,leftValue:$('join-lvalue').value,rightValue:$('join-rvalue').value,kind:$('join-kind').value,limit:Number($('join-limit').value)});
+  await renderQuery();$('sql-panel').open=false;
+ }));
  for(const id of ['exp-metric','exp-filter','exp-rule'])$(id).addEventListener('change',syncExplore);
  $('exp-run').addEventListener('click',()=>task(async()=>{
   const sql=FieldworkExplore.buildSummary(selectedDataset(),{group:$('exp-group').value,metric:$('exp-metric').value,measure:$('exp-measure').value,filterColumn:$('exp-filter').value||null,filterMode:$('exp-rule').value,filterValue:$('exp-value').value,order:$('exp-order').value,limit:Number($('exp-limit').value)});

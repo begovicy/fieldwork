@@ -74,3 +74,7 @@ MIT licensed.
 Search returned cells and sort a column in the visual result table. These controls only transform the bounded preview, not the query, chart, CSV or ZIP export. The result count states the preview scope explicitly. Browser tests verify sorting and that filtered previews do not silently restrict exported rows.
 
 [Editable Figma design concept](https://www.figma.com/design/GyVrLBHW63nrbglsUsPHDC?node-id=2-2) informed the new dataset rail and split results workspace. The design concept uses illustrative values; the repository screenshot is the actual running application.
+
+### Visual dataset joins
+
+Expand Combine two datasets, choose two distinct imported tables, matching declared key types, one output field per table and an inner or left join. Results contain fixed left_key, left_value, right_key and right_value columns in deterministic value order, limited to 10, 50 or 100 rows. Duplicate keys can multiply rows; NULL keys never match. This is a bounded join inspection query, not a uniqueness check or automatic relationship inference. The generated SQL, CSV and replayable ZIP use the same explicit limit.

@@ -53,7 +53,16 @@
       return (direction==='desc'?-order:order)||a.i-b.i;
     }).map(x=>x.r);
   }
-  const api={buildSummary,chartRows,previewRows};
+  function buildJoin(left,right,options){
+    if(!left||!right||typeof left.name!=='string'||typeof right.name!=='string'||left.name.toLowerCase()===right.name.toLowerCase()||!Array.isArray(left.columns)||!Array.isArray(right.columns))throw Error('Select two different datasets.');
+    const l=new Map(left.columns.map(c=>[c.name,c.type])),r=new Map(right.columns.map(c=>[c.name,c.type]));
+    const {leftKey,rightKey,leftValue,rightValue,kind,limit}=options;
+    if(!l.has(leftKey)||!r.has(rightKey)||!l.has(leftValue)||!r.has(rightValue))throw Error('Select existing join and output columns.');
+    if(l.get(leftKey)!==r.get(rightKey))throw Error('Join keys must have matching declared types.');
+    if(!['left','inner'].includes(kind)||!Number.isSafeInteger(limit)||limit<1||limit>100)throw Error('Invalid join type or row limit.');
+    return 'SELECT l.'+ident(leftKey)+' AS "left_key", l.'+ident(leftValue)+' AS "left_value", r.'+ident(rightKey)+' AS "right_key", r.'+ident(rightValue)+' AS "right_value"\nFROM '+ident(left.name)+' AS l '+kind.toUpperCase()+' JOIN '+ident(right.name)+' AS r ON l.'+ident(leftKey)+' = r.'+ident(rightKey)+'\nORDER BY 1, 2, 3, 4\nLIMIT '+limit+';';
+  }
+  const api={buildSummary,chartRows,previewRows,buildJoin};
   if(typeof module==='object'&&module.exports)module.exports=api;
   else root.FieldworkExplore=api;
 })(typeof globalThis==='object'?globalThis:this);

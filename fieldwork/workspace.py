@@ -158,7 +158,7 @@ class Workspace:
             def authorize(code,a,b,dbname,source):
                 if not restricted:return sqlite3.SQLITE_OK
                 if code==sqlite3.SQLITE_SELECT:return sqlite3.SQLITE_OK
-                if code==sqlite3.SQLITE_READ and a and a.casefold() in tables and dbname=="main":
+                if code==sqlite3.SQLITE_READ and a and a.casefold() in tables and (dbname=="main" or (dbname is None and b=="" and source is None)):
                     used.add(a.casefold());return sqlite3.SQLITE_OK
                 if code==sqlite3.SQLITE_FUNCTION and b and b.lower() in FUNCTIONS:return sqlite3.SQLITE_OK
                 return sqlite3.SQLITE_DENY

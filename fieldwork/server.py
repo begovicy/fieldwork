@@ -9,6 +9,7 @@ import csv
 import sqlite3
 from .workspace import Workspace,MAX_BYTES,MAX_QUERY_ROWS,csv_bytes
 from .demo import load_demo
+from .assistant import propose
 
 STATIC=Path(__file__).with_name("static")
 
@@ -85,6 +86,9 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(data,dict):raise ValueError("Expected JSON object.")
             if path=="/api/query":
                 result=ws.query(data["sql"],data.get("limit",250));result.pop("sources");self.json(result)
+            elif path=="/api/assistant":
+                if set(data)!={"question"}:raise ValueError("Expected question only.")
+                self.json(propose(data["question"],ws.datasets()))
             elif path=="/api/profile":self.json(ws.profile(data["name"]))
             elif path=="/api/save":
                 ws.save_query(data["name"],data["sql"]);self.json({"ok":True})

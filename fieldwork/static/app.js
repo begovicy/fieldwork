@@ -139,3 +139,16 @@ function initExplore(){
   $('sql').value=sql;await renderQuery();$('sql-panel').open=false;
  }));
 }
+
+$('assistant-propose').addEventListener('click',()=>task(async()=>{
+ $('assistant-status').textContent='Preparing a local proposal; no query is being executed.';
+ $('assistant-plan').hidden=true;
+ try{
+  const r=await json('/api/assistant',{question:$('assistant-question').value});
+  $('assistant-plan').textContent=JSON.stringify(r.plan,null,2);
+  $('assistant-plan').hidden=false;$('sql-panel').open=true;$('sql').value=r.sql;
+  $('assistant-status').textContent='Draft ready. Review the generated SQL, then use Run query.';
+  status('AI draft only; results have not changed.');
+ }catch(e){$('assistant-status').textContent=e.message;throw e;}
+}));
+$('assistant-question').addEventListener('input',()=>{$('assistant-plan').hidden=true;$('assistant-status').textContent='Question changed. Draft again before using a proposal.';});

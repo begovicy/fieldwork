@@ -78,3 +78,11 @@ Search returned cells and sort a column in the visual result table. These contro
 ### Visual dataset joins
 
 Expand Combine two datasets, choose two distinct imported tables, matching declared key types, one output field per table and an inner or left join. Results contain fixed left_key, left_value, right_key and right_value columns in deterministic value order, limited to 10, 50 or 100 rows. Duplicate keys can multiply rows; NULL keys never match. This is a bounded join inspection query, not a uniqueness check or automatic relationship inference. The generated SQL, CSV and replayable ZIP use the same explicit limit.
+
+## Ask your data with local AI
+
+Optional local Ollama integration translates a question into a schema-validated aggregate plan and deterministic SQL. Only table/column metadata and the question go to the model, not CSV rows; execution requires a separate user action. The current assistant supports single-table aggregates, typed filters and grouping. Review every proposed query for semantic accuracy.
+
+![Actual local assistant workflow](docs/assistant.png)
+
+[Setup, evidence and limitations](docs/assistant.md) | [GIF](docs/assistant.gif) | [MP4](docs/assistant.mp4)

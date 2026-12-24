@@ -40,6 +40,19 @@ class WorkspaceTests(unittest.TestCase):
         for q in ("DELETE FROM records","ATTACH DATABASE ':memory:' AS x","PRAGMA database_list","SELECT raw FROM fw_datasets","SELECT * FROM sqlite_master","SELECT load_extension('x')","SELECT 1; SELECT 2","CREATE TABLE evil(x)"):
             with self.subTest(q=q),self.assertRaises(ValueError):self.ws.query(q)
         self.assertEqual(len(self.ws.query("SELECT * FROM records")["rows"]),3)
+    def test_legacy_sqlite_warning_is_rejected(self):
+        import sqlite3
+        from unittest.mock import patch
+        class LegacyConnection(sqlite3.Connection):
+            def execute(self,sql,*args,**kwargs):
+                if sql=="SELECT 1; SELECT 2":
+                    raise sqlite3.Warning("You can only execute one statement at a time.")
+                return super().execute(sql,*args,**kwargs)
+        self.load()
+        with patch.object(self.ws,"connect",side_effect=lambda:sqlite3.connect(self.path,factory=LegacyConnection)):
+            with self.assertRaisesRegex(ValueError,"Query rejected"):
+                self.ws.query("SELECT 1; SELECT 2")
+            self.assertEqual(len(self.ws.query("SELECT * FROM records")["rows"]),3)
     def test_joins_and_cte(self):
         self.load()
         self.ws.import_csv("mapping",b"id,category\n001,one\n002,two\n",True)

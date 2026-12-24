@@ -186,7 +186,7 @@ class Workspace:
                     if size>MAX_RESULT:truncated=True;break
                     rows.append(safe)
                 cursor.close()
-            except sqlite3.Error as exc:raise ValueError(f"Query rejected or interrupted: {exc}") from exc
+            except (sqlite3.Error, sqlite3.Warning) as exc:raise ValueError(f"Query rejected or interrupted: {exc}") from exc
             finally:
                 db.set_progress_handler(None,0)
                 restricted=False

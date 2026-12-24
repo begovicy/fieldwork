@@ -1,0 +1,46 @@
+/* Pure query builder: no eval, no remote code or user-supplied SQL fragments. */
+'use strict';
+(function(root){
+  const ident = name => '"'+name.replaceAll('"','""')+'"';
+  const literal = value => "'"+value.replaceAll("'","''")+"'";
+  function buildSummary(dataset, options) {
+    if(!dataset || typeof dataset.name!=='string' || !Array.isArray(dataset.columns)) throw Error('Select a dataset.');
+    const col = new Map(dataset.columns.map(c=>[c.name,c.type]));
+    const {group,metric,measure,filterColumn,filterMode,filterValue,order,limit} = options;
+    if(!col.has(group)) throw Error('Select a grouping column.');
+    if(!['count','sum','avg','min','max'].includes(metric)) throw Error('Invalid calculation.');
+    if(metric!=='count' && !['INTEGER','REAL'].includes(col.get(measure))) throw Error('Select a numeric column. Import with numeric inference if needed.');
+    if(!['highest','lowest','group'].includes(order)) throw Error('Invalid order.');
+    if(!Number.isInteger(limit)||limit<1||limit>100) throw Error('Limit must be 1–100.');
+    let where='';
+    if(filterColumn!==null){
+      if(!col.has(filterColumn)||!['equals','contains','missing','present'].includes(filterMode)) throw Error('Invalid filter.');
+      const f=ident(filterColumn);
+      if(filterMode==='missing') where=' WHERE '+f+' IS NULL';
+      else if(filterMode==='present') where=' WHERE '+f+' IS NOT NULL';
+      else {
+        if(typeof filterValue!=='string'||filterValue.length>256||filterValue.includes('\0')) throw Error('Filter text must be at most 256 characters and contain no NUL.');
+        where=' WHERE '+(filterMode==='equals'?'CAST('+f+' AS TEXT) = '+literal(filterValue):'instr(CAST('+f+' AS TEXT), '+literal(filterValue)+') > 0');
+      }
+    }
+    const groupExpr=ident(group);
+    const value=metric==='count'?'count(*)':metric+'('+ident(measure)+')';
+    // Positional ordering avoids ambiguity if input names equal output aliases.
+    const ordering=order==='group'?'1 ASC': '2 '+(order==='highest'?'DESC':'ASC')+', 1 ASC';
+    return 'SELECT '+groupExpr+' AS "group", '+value+' AS "value"\nFROM '+ident(dataset.name)+where+'\nGROUP BY '+groupExpr+'\nORDER BY '+ordering+'\nLIMIT '+limit+';';
+  }
+  function chartRows(columns,rows){
+    if(columns.length!==2||!rows.length||rows.length>100) return null;
+    if(!rows.every(r=>Array.isArray(r)&&r.length===2&&(r[1]===null||(typeof r[1]==='number'&&Number.isFinite(r[1]))))) return null;
+    const numeric=rows.filter(r=>r[1]!==null);
+    if(!numeric.length)return null;
+    const lo=Math.min(0,...numeric.map(r=>r[1])),hi=Math.max(0,...numeric.map(r=>r[1]));
+    const divisor=Math.max(1,Math.abs(lo),Math.abs(hi));
+    const a=lo/divisor,b=hi/divisor,span=(b-a)||1;
+    const zero=(0-a)/span;
+    return {zero,rows:rows.map(r=>({label:r[0]===null?'NULL':typeof r[0]==='object'?JSON.stringify(r[0]):String(r[0]),value:r[1],position:r[1]===null?null:(r[1]/divisor-a)/span}))};
+  }
+  const api={buildSummary,chartRows};
+  if(typeof module==='object'&&module.exports)module.exports=api;
+  else root.FieldworkExplore=api;
+})(typeof globalThis==='object'?globalThis:this);

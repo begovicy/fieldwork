@@ -1,6 +1,6 @@
 'use strict';
 const $=id=>document.getElementById(id);
-let key='',busy=false;
+let key='',busy=false, datasets=[];
 function status(text,error=false){$('status').textContent=text;$('status').classList.toggle('error',error)}
 async function request(path,data,raw=false){
  const options=data===undefined?{}:{method:'POST',headers:{'X-Fieldwork-Key':key,'Content-Type':raw?'application/octet-stream':'application/json'},body:raw?data:JSON.stringify(data)};
@@ -18,15 +18,15 @@ function renderTable(id,columns,rows){
  const body=node('tbody');for(const row of rows){const line=node('tr');for(const value of row){const text=value===null?'NULL':typeof value==='object'?JSON.stringify(value):String(value);const td=node('td',text,value===null?'null':'');td.title=text;line.append(td)}body.append(line)}table.append(body);
 }
 async function refresh(){
- const data=await json('/api/state');key=data.key;$('datasets').replaceChildren();$('queries').replaceChildren();
+ const data=await json('/api/state');key=data.key;datasets=data.datasets;refreshExplore();$('datasets').replaceChildren();$('queries').replaceChildren();
  if(!data.datasets.length)$('datasets').append(node('p','No datasets yet.','muted'));
  for(const d of data.datasets){
   const item=node('div',undefined,'dataset'),info=node('div');info.append(node('strong',d.name),node('span',d.rows.toLocaleString()+' rows · '+d.columns.length+' fields','muted'));
   const actions=node('div',undefined,'dsactions');
-  actions.append(button('View',()=>{$('sql').value='SELECT * FROM '+quote(d.name)+' LIMIT 250;';run()}),button('Profile',()=>task(async()=>{const p=await json('/api/profile',{name:d.name});$('profile-title').textContent=d.name+' / column profile';renderTable('profile-table',['Column','Type','Missing','Distinct','Minimum','Maximum','Mean'],p.columns.map(c=>[c.name,c.type,c.missing,c.distinct,c.min,c.max,c.mean]));$('profile').hidden=false;status('Profile completed.')})));
+  actions.append(button('View',()=>{$('sql-panel').open=true;$('sql').value='SELECT * FROM '+quote(d.name)+' LIMIT 250;';run()}),button('Profile',()=>task(async()=>{const p=await json('/api/profile',{name:d.name});$('profile-title').textContent=d.name+' / column profile';renderTable('profile-table',['Column','Type','Missing','Distinct','Minimum','Maximum','Mean'],p.columns.map(c=>[c.name,c.type,c.missing,c.distinct,c.min,c.max,c.mean]));$('profile').hidden=false;status('Profile completed.')})));
   item.append(info,actions);$('datasets').append(item);
  }
- for(const q of data.queries)$('queries').append(button(q.name,()=>{$('sql').value=q.sql;$('query-name').value=q.name;run()}));
+ for(const q of data.queries)$('queries').append(button(q.name,()=>{$('sql-panel').open=true;$('sql').value=q.sql;$('query-name').value=q.name;run()}));
  for(const b of $('queries').querySelectorAll('button'))b.className='query-link';
 }
 async function task(fn){
@@ -34,7 +34,7 @@ async function task(fn){
  status('Working…');try{await fn()}catch(e){status(e.message,true)}finally{busy=false;document.querySelectorAll('button').forEach(b=>b.disabled=false)}
 }
 async function renderQuery(){
- const r=await json('/api/query',{sql:$('sql').value,limit:250});renderTable('result',r.columns,r.rows);
+ const r=await json('/api/query',{sql:$('sql').value,limit:250});renderTable('result',r.columns,r.rows);renderChart(r);
  $('row-count').textContent=r.rows.length.toLocaleString()+' rows'+(r.truncated?' · preview limited':'');
  $('lineage').textContent=r.datasets.length?'Source tables: '+r.datasets.map(d=>d.name+' · '+d.sha256.slice(0,12)).join(' | '):'No source tables.';
  status('Query completed.');
@@ -49,7 +49,64 @@ $('import').addEventListener('submit',e=>{e.preventDefault();task(async()=>{
  await refresh();$('sql').value='SELECT * FROM '+quote(name)+' LIMIT 250;';await renderQuery();
 })});
 $('save').addEventListener('click',()=>task(async()=>{await json('/api/save',{name:$('query-name').value,sql:$('sql').value});await refresh();status('Saved query.')}));
-$('demo').addEventListener('click',()=>task(async()=>{let d=await json('/api/demo',{});$('sql').value=d.sql;$('query-name').value='Monthly_energy';await refresh();await renderQuery()}));
+$('demo').addEventListener('click',()=>task(async()=>{let d=await json('/api/demo',{});$('sql-panel').open=true;$('sql').value=d.sql;$('query-name').value='Monthly_energy';await refresh();await renderQuery()}));
 $('export').addEventListener('click',()=>task(async()=>{let response=await request('/api/export',{sql:$('sql').value,sources:$('sources').checked});let url=URL.createObjectURL(await response.blob());let a=node('a');a.href=url;a.download='fieldwork-result.zip';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);status('Exported query, results and integrity manifest.')}));
+$('csv-export').addEventListener('click',()=>task(async()=>{
+ let response=await request('/api/csv',{sql:$('sql').value});
+ let url=URL.createObjectURL(await response.blob());let a=node('a');a.href=url;a.download='fieldwork-result.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ status('Downloaded '+response.headers.get('X-Result-Rows')+' rows'+(response.headers.get('X-Result-Truncated')==='1'?' (export limited).':'.'));
+}));
 $('close-profile').addEventListener('click',()=>$('profile').hidden=true);
-refresh().then(()=>status('Ready.')).catch(e=>status(e.message,true));
+initExplore();refresh().then(()=>status('Ready.')).catch(e=>status(e.message,true));
+
+function fillOptions(id,items,previous){
+ const select=$(id);select.replaceChildren();for(const [value,label] of items){const opt=node('option',label);opt.value=value;select.append(opt)}
+ if(items.some(([v])=>v===previous))select.value=previous;
+}
+function selectedDataset(){return datasets.find(d=>d.name===$('exp-table').value)}
+function updateExplore(){
+ const d=selectedDataset(), cols=d?.columns??[], priorGroup=$('exp-group').value, priorMeasure=$('exp-measure').value, priorFilter=$('exp-filter').value;
+ fillOptions('exp-group',cols.map(c=>[c.name,c.name]),priorGroup);
+ fillOptions('exp-measure',cols.filter(c=>['REAL','INTEGER'].includes(c.type)).map(c=>[c.name,c.name]),priorMeasure);
+ fillOptions('exp-filter',[['','No filter'],...cols.map(c=>[c.name,c.name])],priorFilter);
+ syncExplore();
+}
+function refreshExplore(){
+ fillOptions('exp-table',datasets.map(d=>[d.name,d.name+' ('+d.rows.toLocaleString()+' rows)']),$('exp-table').value);updateExplore();
+}
+function syncExplore(){
+ $('exp-measure').disabled=$('exp-metric').value==='count';
+ $('exp-rule').disabled=!$('exp-filter').value;
+ $('exp-value').disabled=!$('exp-filter').value||['missing','present'].includes($('exp-rule').value);
+}
+function svgNode(tag,attrs,text){
+ const n=document.createElementNS('http://www.w3.org/2000/svg',tag);
+ for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));
+ if(text!==undefined)n.textContent=text;return n;
+}
+function renderChart(result){
+ const d=FieldworkExplore.chartRows(result.columns,result.rows), svg=$('bars');svg.replaceChildren();$('chart').hidden=!d;
+ if(!d)return;
+ const rows=d.rows.slice(0,30),x=230,w=415,height=rows.length*30+18;
+ svg.setAttribute('viewBox','0 0 790 '+height);
+ svg.setAttribute('aria-label','Bar chart: '+result.columns[1]+' by '+result.columns[0]);
+ $('chart-note').textContent=(rows.length<d.rows.length?'Showing first '+rows.length+' of '+d.rows.length+' returned groups. ':'')+(result.truncated?'Query preview was truncated. ':'')+'Bars share a zero baseline; missing values are not plotted.';
+ const baseline=x+w*d.zero;
+ svg.append(svgNode('line',{x1:baseline,x2:baseline,y1:0,y2:height,stroke:'#aebabb','stroke-width':1}));
+ const fmt=new Intl.NumberFormat(undefined,{maximumSignificantDigits:7});
+ for(const [i,r] of rows.entries()){
+  const y=8+i*30;
+  const label=svgNode('text',{x:0,y:y+15,class:'chart-label'},r.label.length>30?r.label.slice(0,29)+'…':r.label);
+  label.append(svgNode('title',{},r.label));svg.append(label);
+  if(r.position!==null){const p=x+w*r.position;svg.append(svgNode('rect',{x:Math.min(p,baseline),y:y+2,width:Math.abs(p-baseline),height:16,rx:2,fill:r.value<0?'#a96a49':'#2d777d'}))}
+  svg.append(svgNode('text',{x:660,y:y+15,class:'chart-value'},r.value===null?'NULL':fmt.format(r.value)));
+ }
+}
+function initExplore(){
+ $('exp-table').addEventListener('change',updateExplore);
+ for(const id of ['exp-metric','exp-filter','exp-rule'])$(id).addEventListener('change',syncExplore);
+ $('exp-run').addEventListener('click',()=>task(async()=>{
+  const sql=FieldworkExplore.buildSummary(selectedDataset(),{group:$('exp-group').value,metric:$('exp-metric').value,measure:$('exp-measure').value,filterColumn:$('exp-filter').value||null,filterMode:$('exp-rule').value,filterValue:$('exp-value').value,order:$('exp-order').value,limit:Number($('exp-limit').value)});
+  $('sql').value=sql;await renderQuery();$('sql-panel').open=false;
+ }));
+}

@@ -1,0 +1,28 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {buildSummary,chartRows}=require('../fieldwork/static/explore.js');
+const dataset={name:'readings',columns:[{name:'site',type:'TEXT'},{name:'amount',type:'REAL'},{name:'a"b',type:'TEXT'}]};
+const base={group:'site',metric:'sum',measure:'amount',filterColumn:null,order:'highest',limit:20};
+test('builds aggregate SQL',()=>assert.equal(buildSummary(dataset,base),'SELECT "site" AS "group", sum("amount") AS "value"\nFROM "readings"\nGROUP BY "site"\nORDER BY 2 DESC, 1 ASC\nLIMIT 20;'));
+test('quotes identifiers and data, including injection-like text',()=>{
+ const sql=buildSummary(dataset,{...base,group:'a"b',filterColumn:'site',filterMode:'equals',filterValue:"O'Brien'; DROP TABLE readings; --"});
+ assert.ok(sql.includes('"a""b"'));assert.ok(sql.includes("'O''Brien''; DROP TABLE readings; --'"));
+});
+test('rejects unknown fields, nonnumeric aggregate, invalid operations',()=>{
+ for(const o of [{group:'abs(amount)'},{measure:'site'},{metric:'sum(x)'},{limit:101},{order:'other'},{filterColumn:'bad'}])assert.throws(()=>buildSummary(dataset,{...base,...o}));
+});
+test('count does not require numeric field',()=>assert.ok(buildSummary(dataset,{...base,metric:'count',measure:''}).includes('count(*)')));
+test('null and substring filters',()=>{
+ assert.ok(buildSummary(dataset,{...base,filterColumn:'site',filterMode:'missing'}).includes('"site" IS NULL'));
+ assert.ok(buildSummary(dataset,{...base,filterColumn:'site',filterMode:'contains',filterValue:'%_'}).includes("instr(CAST(\"site\" AS TEXT), '%_')"));
+});
+test('signed and missing chart values',()=>{
+ const result=chartRows(['group','value'],[['A',-3],['B',6],['C',null]]);
+ assert.equal(result.zero,1/3);assert.equal(result.rows[0].position,0);assert.equal(result.rows[1].position,1);assert.equal(result.rows[2].position,null);
+});
+test('large values do not overflow chart scale',()=>assert.equal(chartRows(['a','b'],[['X',-1e308],['Y',1e308]]).zero,.5));
+test('rejects nonnumeric and excessive chart results',()=>{
+ assert.equal(chartRows(['a','b'],[['a','2']]),null);
+ assert.equal(chartRows(['a','b'],Array(101).fill(['a',1])),null);
+ assert.equal(chartRows(['a','b'],[['a',null]]),null);
+});

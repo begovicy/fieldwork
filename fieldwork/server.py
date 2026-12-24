@@ -7,7 +7,7 @@ import secrets
 from urllib.parse import urlsplit,parse_qs
 import csv
 import sqlite3
-from .workspace import Workspace,MAX_BYTES
+from .workspace import Workspace,MAX_BYTES,MAX_QUERY_ROWS,csv_bytes
 from .demo import load_demo
 
 STATIC=Path(__file__).with_name("static")
@@ -24,7 +24,7 @@ class Server(HTTPServer):
 
 class Handler(BaseHTTPRequestHandler):
     server_version="Fieldwork"
-    def send(self,body,kind,status=200,attachment=None):
+    def send(self,body,kind,status=200,attachment=None,extra=None):
         self.send_response(status)
         self.send_header("Content-Type",kind)
         self.send_header("Content-Length",str(len(body)))
@@ -33,6 +33,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Referrer-Policy","no-referrer")
         self.send_header("Content-Security-Policy","default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; frame-ancestors 'none'; form-action 'none'; base-uri 'none'")
         if attachment:self.send_header("Content-Disposition",f'attachment; filename="{attachment}"')
+        for key,value in (extra or {}).items():self.send_header(key,value)
         self.end_headers()
         try:self.wfile.write(body)
         except (BrokenPipeError,ConnectionResetError):pass
@@ -64,7 +65,7 @@ class Handler(BaseHTTPRequestHandler):
         if not self.permitted():return
         try:
             path=urlsplit(self.path).path
-            files={"/":("index.html","text/html"),"/app.js":("app.js","text/javascript"),"/style.css":("style.css","text/css")}
+            files={"/":("index.html","text/html"),"/app.js":("app.js","text/javascript"),"/explore.js":("explore.js","text/javascript"),"/style.css":("style.css","text/css")}
             if path in files:
                 name,kind=files[path];self.send((STATIC/name).read_bytes(),kind+"; charset=utf-8")
             elif path=="/api/state":
@@ -88,6 +89,10 @@ class Handler(BaseHTTPRequestHandler):
             elif path=="/api/save":
                 ws.save_query(data["name"],data["sql"]);self.json({"ok":True})
             elif path=="/api/demo":self.json({"sql":load_demo(ws)})
+            elif path=="/api/csv":
+                result=ws.query(data["sql"],MAX_QUERY_ROWS)
+                self.send(csv_bytes(result["columns"],result["rows"]),"text/csv; charset=utf-8",attachment="fieldwork-result.csv",
+                          extra={"X-Result-Rows":str(len(result["rows"])),"X-Result-Truncated":"1" if result["truncated"] else "0"})
             elif path=="/api/export":
                 include=data.get("sources",False)
                 if type(include) is not bool:raise ValueError("Invalid sources flag.")
